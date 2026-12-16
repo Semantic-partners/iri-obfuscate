@@ -1,0 +1,147 @@
+# uri-obfuscate
+
+Makes a copy of your Turtle ontologies in which the IRIs of your own terms are replaced by short, meaningless hashes. Labels, comments and everything else stay as they are, so the published files are still readable. The IRIs just no longer depend on what a term is called.
+
+```text
+https://example.org/ontology/shop#Order   →   https://example.org/ontology/shop#ia4f6ahsawitscvc
+```
+
+The same term always gets the same hash, in every file and in every repository that uses this tool.
+
+## Install
+
+```bash
+pipx install git+https://github.com/Semantic-partners/uri-obfuscate@v1
+```
+
+Or, from a local clone: `pip install -e path/to/uri-obfuscate`.
+
+## Use it on your machine
+
+Put a `.uri-obfuscate.yml` in your repository (see [Config](#config)) and run:
+
+```bash
+uri-obfuscate write     # create or update the obfuscated copies
+uri-obfuscate check     # are the obfuscated copies up to date? changes nothing
+```
+
+Both commands take `--config path/to/config.yml` if your config is not in the current folder.
+
+`check` exits with `0` when everything is up to date, `1` when something needs regenerating (it lists the files), and `2` when something is wrong, such as a bad config, broken Turtle or a hash collision.
+
+## Use it in GitHub Actions
+
+Add `.github/workflows/obfuscate.yml`:
+
+```yaml
+name: Obfuscate ontologies
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  obfuscate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Semantic-partners/uri-obfuscate@v1
+```
+
+What happens:
+
+- **On a pull request**, the action regenerates the obfuscated files and commits them to the pull request's branch. Reviewers see the change to the ontology and its obfuscated copy side by side. Pull before you push again, because your branch now has one extra commit.
+- **On `main`**, it only checks that the obfuscated files are up to date. It never pushes to `main`.
+- **On a pull request from a fork**, it only checks, because it can't push to someone else's fork. Run `uri-obfuscate write` yourself and commit the result.
+
+Inputs, all optional:
+
+| Input | Default | What it does |
+|---|---|---|
+| `mode` | `auto` | `auto` regenerates and commits on pull requests from this repository and checks everywhere else. `check` or `write` forces one of them. |
+| `commit` | `true` | Commit and push the regenerated files. Set to `false` to add your own steps, for example to commit together with other generated files. |
+| `commit-message` | `chore(obfuscation): regenerate obfuscated ontologies [skip ci]` | Message of that commit. |
+| `config` | `.uri-obfuscate.yml` | Where the config file is. |
+
+## Config
+
+```yaml
+# .uri-obfuscate.yml
+source-root: ontologies/approved       # where your ontologies are
+output-root: ontologies/published      # where the obfuscated copies go
+include:                               # which files, relative to source-root
+  - "**/*.ttl"
+namespaces:                            # the namespaces whose terms get hashed
+  - https://example.org/ontology/shop#
+  - https://example.org/ontology/shop-extra#
+keep:                                  # optional: IRIs that must stay readable
+  - https://example.org/ontology/shop#LegacyThing
+output-suffix: _obfuscated             # optional, this is the default
+```
+
+- Paths are relative to the config file.
+- The output keeps the folder structure of the source: `ontologies/approved/shop/shop.ttl` becomes `ontologies/published/shop/shop_obfuscated.ttl`.
+- Outputs whose source no longer exists are removed. Only files ending in `<output-suffix>.ttl` inside `output-root` are ever touched.
+- List **every** namespace whose terms should be hashed, including other teams' namespaces you refer to. A namespace you forget is simply left readable. Check the output, and add it when you notice.
+
+A complete example is in [`examples/`](examples/).
+
+## What gets hashed and what doesn't
+
+| | |
+|---|---|
+| Hashed | Every IRI that starts with one of your `namespaces`, wherever it appears: classes, properties, shapes, individuals, concepts |
+| Left readable | The ontology IRI, version IRIs and imported IRIs (`owl:versionIRI`, `owl:imports`, `owl:priorVersion`, `owl:backwardCompatibleWith`, `owl:incompatibleWith`) |
+| Left readable | An IRI that is exactly one of your namespaces, such as `https://example.org/ontology/shop#` |
+| Left readable | IRIs in your `keep` list, and IRIs in other namespaces (`owl:`, `rdfs:`, `sh:` and so on) |
+| Left as is | Labels, comments and all other text values. If a text value contains one of your term IRIs, you get a warning: that IRI won't match the hashed one. |
+| Left as is | IRIs that already look like a hash, so running the tool on its own output changes nothing |
+
+## Design choices
+
+- **Exact namespaces, no auto-detection.** You can always see exactly what gets hashed.
+- **One hashing rule for everyone, not configurable.** Teams refer to each other's terms, so a term must get the same hash in every repository.
+- **16 characters of base32.** Short, and still safe: even with 100 million terms in a single namespace, the chance of two of them getting the same hash is about 1 in 240 million. The namespace stays part of the IRI, so terms in different namespaces can never collide. Base32 only uses lowercase letters and the digits 2–7, which work in URLs and are hard to mix up. The tool stops if a collision ever happens.
+- **Ontology, version and import IRIs stay readable**, so you can still see which ontology and version a file is, and what it imports.
+- **Commit on the pull request, not after the merge.** Reviewers see the result, and nothing has to push to a protected `main`.
+- **Only Turtle**, in and out. Comments and layout of the source are not kept in the output, which is a generated file and should not be edited by hand.
+
+## How the hashes are made
+
+This is the full rule. Any other implementation, such as an ETL that hashes instance data, must follow it exactly to get the same IRIs.
+
+1. Find the **longest** namespace in the list that the IRI starts with. If there is none, the IRI stays as it is.
+2. Take the rest of the IRI after the namespace. If it is empty, or already exactly 16 characters from `a–z` and `2–7`, the IRI stays as it is.
+3. Split the rest at its **first** `/` or `#`. The part before is the *class*, the part after is the *id*. Without a `/` or `#`, the class is empty and the whole rest is the id.
+4. Join them as `class` + one zero byte + `id`, and take the SHA-256 of the UTF-8 bytes.
+5. Keep the first 10 bytes (80 bits) of the hash and write them in base32 (RFC 4648), in lowercase: exactly 16 characters, no padding.
+6. The new IRI is the namespace followed by those 16 characters.
+
+Examples (`\0` is the zero byte):
+
+| Namespace | IRI | Hashed string | Result |
+|---|---|---|---|
+| `https://example.org/ontology/shop#` | `https://example.org/ontology/shop#Order` | `\0Order` | `https://example.org/ontology/shop#ia4f6ahsawitscvc` |
+| `https://example.org/data/shop/` | `https://example.org/data/shop/order/A-1001` | `order\0A-1001` | `https://example.org/data/shop/nl7qgutk6pqls7o6` |
+| `https://example.org/data/shop/` | `https://example.org/data/shop/order/A-1001/v2` | `order\0A-1001/v2` | `https://example.org/data/shop/m4iv3fcxx3wzhdsi` |
+| `https://example.org/data/shop/` | `https://example.org/data/shop/A-1001` | `\0A-1001` | `https://example.org/data/shop/tedofi6yjuspnpb2` |
+
+In Python:
+
+```python
+import base64, hashlib
+local = base64.b32encode(hashlib.sha256("\0Order".encode("utf-8")).digest()[:10]).decode().lower()
+assert local == "ia4f6ahsawitscvc"
+```
+
+All examples, including the cases that stay unchanged, are in [`test-vectors.yml`](test-vectors.yml). Use them to test your own implementation.
+
+## Development
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -e '.[test]'
+.venv/bin/python -m pytest -q          # fast tests
+.venv/bin/python -m pytest -m act      # runs the action end to end with act and Docker (slow)
+```
