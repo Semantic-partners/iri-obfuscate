@@ -78,6 +78,7 @@ def rewrite_graph(g: Graph, cfg: Config, protected: set[str], source: str = "") 
             text = str(o)
             for pattern in literal_patterns:
                 for found in pattern.findall(text):
+                    found = found.rstrip(".,;:!?)]")  # prose punctuation after an IRI
                     key = (found, str(p))
                     if found in protected or hashing.obfuscate(found, cfg.namespaces) is None:
                         continue  # would stay readable anyway, e.g. a version IRI

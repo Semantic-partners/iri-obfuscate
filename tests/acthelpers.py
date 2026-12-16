@@ -62,13 +62,31 @@ def init_repo(repo: Path, with_inputs: dict[str, str] | None = None, workflow_pa
         git(repo, "init", "-q", "-b", "main")
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "initial state")
+    use_local_remote(repo)
+    git(repo, "push", "-q", "origin", "main")
+    return repo
+
+
+def use_local_remote(repo: Path) -> None:
+    """Drop every remote and make a fresh local bare repo the only one, as origin."""
     subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote(repo))], check=True)
+    # A shallow clone can only be pushed when the receiver accepts shallow history.
+    git(repo, "--git-dir", str(remote(repo)), "config", "receive.shallowUpdate", "true")
     for name in git(repo, "remote").split():
         git(repo, "remote", "remove", name)
     git(repo, "remote", "add", "origin", str(remote(repo)))
     assert_only_local_remotes(repo)
-    git(repo, "push", "-q", "origin", "main")
-    return repo
+
+
+def clone_copy(source: Path, dest: Path) -> Path:
+    """Copy an existing git clone without touching it; the copy is on main and has only a local remote."""
+    subprocess.run(
+        ["git", "clone", "-q", "--local", "--no-hardlinks", str(source), str(dest)],
+        check=True, capture_output=True,
+    )
+    git(dest, "checkout", "-qB", "main")
+    use_local_remote(dest)
+    return dest
 
 
 def assert_only_local_remotes(repo: Path) -> None:
@@ -77,12 +95,17 @@ def assert_only_local_remotes(repo: Path) -> None:
         assert url.startswith("/"), f"refusing to run: remote {url} is not a local path"
 
 
-def run_act(repo: Path, event: str, payload: dict | None = None) -> subprocess.CompletedProcess:
+def run_act(
+    repo: Path, event: str, payload: dict | None = None, workflows: str | None = None,
+) -> subprocess.CompletedProcess:
+    """Run act for an event. `workflows` (-W) limits the run to one workflow file or folder."""
     assert_only_local_remotes(repo)
     cmd = [
         "act", event, "--bind", "-P", IMAGE, "--pull=false", "--action-offline-mode",
         "--local-repository", f"{ACTION}={REPO_ROOT}",
     ]
+    if workflows is not None:
+        cmd += ["-W", workflows]
     if payload is not None:
         event_file = repo.parent / f"{repo.name}-event.json"
         event_file.write_text(json.dumps(payload))

@@ -185,3 +185,12 @@ def test_literal_with_protected_iri_no_warning():
     cfg = make_cfg()
     result = rewrite_graph(g, cfg, protected_iris([g], cfg))
     assert result.warnings == []
+
+
+def test_literal_namespace_in_prose_no_warning():
+    ttl = PREFIXES + f"""
+    shop:Order rdfs:comment "Statuses live in a separate vocabulary ({SHOP})." .
+    """
+    g = Graph().parse(data=ttl, format="turtle")
+    cfg = make_cfg()
+    assert rewrite_graph(g, cfg, protected_iris([g], cfg)).warnings == []
