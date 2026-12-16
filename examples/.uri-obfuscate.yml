@@ -1,0 +1,8 @@
+# Example config: obfuscate the ontologies in approved/ into published/.
+source-root: ontologies/approved
+output-root: ontologies/published
+include:
+  - "**/*.ttl"
+namespaces:
+  - https://example.org/ontology/shop#
+  - https://example.org/ontology/shop-extra#

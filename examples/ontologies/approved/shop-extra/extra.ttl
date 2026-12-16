@@ -1,0 +1,12 @@
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix shop:  <https://example.org/ontology/shop#> .
+@prefix extra: <https://example.org/ontology/shop-extra#> .
+
+<https://example.org/ontology/shop-extra> a owl:Ontology ;
+    owl:versionIRI <https://example.org/ontology/shop-extra/1.0.0> ;
+    owl:imports <https://example.org/ontology/shop/1.0.0> .
+
+extra:GiftOrder a owl:Class ;
+    rdfs:subClassOf shop:Order ;
+    rdfs:label "Gift order"@en .

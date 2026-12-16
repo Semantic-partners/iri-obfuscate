@@ -1,0 +1,48 @@
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix shop: <https://example.org/ontology/shop#> .
+@prefix vaem: <http://www.linkedmodel.org/1.2/schema/vaem#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# ── Ontology header ─────────────────────────────────────────────
+
+<https://example.org/ontology/shop> a owl:Ontology ;
+    owl:versionIRI <https://example.org/ontology/shop/1.0.0> ;
+    dct:title "Shop"@en ;
+    owl:versionInfo "1.0.0" ;
+    vaem:namespace "https://example.org/ontology/shop#"^^xsd:anyURI .
+
+# ── Classes ─────────────────────────────────────────────────────
+
+shop:Order a owl:Class ;
+    rdfs:label "Order"@en ;
+    rdfs:comment "A customer's request to buy one or more products."@en ;
+    rdfs:isDefinedBy <https://example.org/ontology/shop> .
+
+shop:Product a owl:Class ;
+    rdfs:label "Product"@en ;
+    rdfs:isDefinedBy <https://example.org/ontology/shop> .
+
+# ── Properties ──────────────────────────────────────────────────
+
+shop:contains a owl:ObjectProperty ;
+    rdfs:label "contains"@en ;
+    rdfs:domain shop:Order ;
+    rdfs:range shop:Product .
+
+shop:orderNumber a owl:DatatypeProperty ;
+    rdfs:label "order number"@en ;
+    rdfs:domain shop:Order ;
+    rdfs:range xsd:string .
+
+# ── Shapes ──────────────────────────────────────────────────────
+
+shop:OrderShape a sh:NodeShape ;
+    sh:targetClass shop:Order ;
+    sh:property [
+        sh:path shop:orderNumber ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string
+    ] .
