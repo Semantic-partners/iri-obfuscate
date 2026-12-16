@@ -1,0 +1,92 @@
+name: uri-obfuscate
+description: Generate copies of Turtle ontologies with hashed IRIs, check them on pull requests and commit them.
+branding:
+  icon: shield
+  color: gray-dark
+
+inputs:
+  mode:
+    description: "auto (write and commit on pull requests from this repo, check otherwise), check or write"
+    default: auto
+  commit:
+    description: "In write mode, commit and push the regenerated files"
+    default: "true"
+  commit-message:
+    description: "Message for the commit with the regenerated files"
+    default: "chore(obfuscation): regenerate obfuscated ontologies [skip ci]"
+  config:
+    description: "Path to the config file"
+    default: .uri-obfuscate.yml
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install uri-obfuscate
+      shell: bash
+      run: python -m pip install --quiet --disable-pip-version-check "$GITHUB_ACTION_PATH"
+
+    - name: Decide what to do
+      id: mode
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        EVENT: ${{ github.event_name }}
+        HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        THIS_REPO: ${{ github.repository }}
+      run: |
+        is_pr=false
+        if [[ "$EVENT" == pull_request || "$EVENT" == pull_request_target ]]; then is_pr=true; fi
+        mode="$MODE"
+        if [[ "$mode" == auto ]]; then
+          if [[ "$is_pr" == true && "$HEAD_REPO" == "$THIS_REPO" ]]; then mode=write; else mode=check; fi
+        fi
+        case "$mode" in check|write) ;; *) echo "::error::mode must be auto, check or write (got '$MODE')"; exit 1 ;; esac
+        if [[ "$is_pr" == true ]]; then branch="$GITHUB_HEAD_REF"; elif [[ "$GITHUB_REF_TYPE" == branch ]]; then branch="$GITHUB_REF_NAME"; else branch=""; fi
+        echo "mode=$mode" >> "$GITHUB_OUTPUT"
+        echo "branch=$branch" >> "$GITHUB_OUTPUT"
+        echo "is_pr=$is_pr" >> "$GITHUB_OUTPUT"
+        echo "uri-obfuscate: event=$EVENT repo=$THIS_REPO head-repo=${HEAD_REPO:-none} mode=$mode branch=${branch:-none}"
+
+    - name: Switch to the pull request branch
+      if: steps.mode.outputs.mode == 'write' && steps.mode.outputs.is_pr == 'true' && inputs.commit == 'true'
+      shell: bash
+      env:
+        BRANCH: ${{ steps.mode.outputs.branch }}
+      run: |
+        # actions/checkout gives a detached merge commit on pull requests; commits must go on the branch itself.
+        if [[ "$(git rev-parse --abbrev-ref HEAD)" != "$BRANCH" ]]; then
+          git fetch --depth=1 origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+          git checkout -B "$BRANCH" "origin/$BRANCH"
+        fi
+
+    - name: Run uri-obfuscate ${{ steps.mode.outputs.mode }}
+      shell: bash
+      env:
+        MODE: ${{ steps.mode.outputs.mode }}
+        CONFIG: ${{ inputs.config }}
+      run: uri-obfuscate "$MODE" --config "$CONFIG"
+
+    - name: Commit the regenerated files
+      if: steps.mode.outputs.mode == 'write' && inputs.commit == 'true' && steps.mode.outputs.branch != ''
+      shell: bash
+      env:
+        CONFIG: ${{ inputs.config }}
+        COMMIT_MESSAGE: ${{ inputs.commit-message }}
+        TARGET_BRANCH: ${{ steps.mode.outputs.branch }}
+        GITHUB_TOKEN: ${{ github.token }}
+        STATUS_CONTEXT: ${{ github.job }}
+      run: |
+        { read -r OUTPUT_ROOT; read -r OUTPUT_SUFFIX; } < <(python -c '
+        import os
+        from pathlib import Path
+        from uri_obfuscate.config import load_config
+        cfg, _ = load_config(Path(os.environ["CONFIG"]))
+        print(cfg.output_root)
+        print(cfg.output_suffix)
+        ')
+        export OUTPUT_ROOT OUTPUT_SUFFIX
+        bash "$GITHUB_ACTION_PATH/scripts/commit.sh"
