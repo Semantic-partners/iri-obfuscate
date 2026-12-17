@@ -15,10 +15,16 @@ def code_blocks(language: str) -> list[str]:
 
 
 def test_hash_table_rows():
-    rows = re.findall(r"^\| `(https://[^`]+)` \| `(https://[^`]+)` \| `[^`]*` \| `(https://[^`]+)` \|$", README, flags=re.M)
+    rows = re.findall(
+        r"^\| `(https://[^`]+)` \| `(https://[^`]+)` \| (?:`([^`]*)`|\(empty\)) \| `([^`]+)` \| `(https://[^`]+)` \|$",
+        README,
+        flags=re.M,
+    )
     assert len(rows) == 4
-    for namespace, iri, result in rows:
+    for namespace, iri, class_part, id_part, result in rows:
         assert obfuscate(iri, [namespace]) == result
+        sep = "/" if "/" in iri[len(namespace):] else ""
+        assert iri == namespace + class_part + sep + id_part if class_part else iri == namespace + id_part
 
 
 def test_intro_example():
