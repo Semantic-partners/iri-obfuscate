@@ -53,7 +53,7 @@ jobs:
       - uses: Semantic-partners/uri-obfuscate@v1
 ```
 
-`concurrency` makes a new push cancel a run that is still busy on the same branch, so two runs never commit over each other. `statuses: write` lets the action mark its own commit as checked, so the pull request isn't left waiting for this workflow.
+`statuses: write` lets the action mark its own commit as checked, so the pull request isn't left waiting.
 
 What happens:
 
@@ -90,7 +90,8 @@ output-suffix: _obfuscated             # optional, this is the default
 - Paths are relative to the config file.
 - The output keeps the folder structure of the source: `ontologies/approved/shop/shop.ttl` becomes `ontologies/published/shop/shop_obfuscated.ttl`.
 - Outputs whose source no longer exists are removed. Only files ending in `<output-suffix>.ttl` inside `output-root` are ever touched.
-- List **every** namespace whose terms should be hashed, including other teams' namespaces you refer to. A namespace you forget is simply left readable. Check the output, and add it when you notice.
+
+**Important:** list every namespace whose terms should be hashed, including other teams' namespaces you refer to. A namespace you forget is simply left readable. Check the output, and add it when you notice.
 
 A complete example is in [`examples/`](examples/).
 
