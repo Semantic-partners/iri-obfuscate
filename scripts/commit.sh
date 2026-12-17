@@ -46,11 +46,6 @@ fi
 
 git add -A -- "$pathspec"
 
-if git diff --cached --quiet -- "$pathspec"; then
-  echo "no changes"
-  exit 0
-fi
-
 git -c user.name="$BOT_NAME" -c user.email="$BOT_EMAIL" \
   commit --quiet -m "$COMMIT_MESSAGE"
 

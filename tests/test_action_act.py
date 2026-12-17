@@ -78,3 +78,15 @@ def test_act_commit_false(tmp_path):
     assert "Updated:" in result.stdout
     assert remote_log(repo, "feature")[0] == "Test|rename a label"
     assert SHOP_OUT in git(repo, "status", "--porcelain")
+
+
+def test_act_pull_request_target_checks_only(tmp_path):
+    repo = make_repo(tmp_path)
+    wf = repo / ".github/workflows/obfuscate.yml"
+    wf.write_text(wf.read_text().replace("  pull_request:\n", "  pull_request_target:\n"))
+    git(repo, "commit", "-qam", "use pull_request_target")
+    git(repo, "push", "-q", "origin", "main")
+    edit_on_branch(repo, "feature")
+    result = run_act(repo, "pull_request_target", pr_payload(repo, "feature"))
+    assert "mode=check" in result.stdout
+    assert remote_log(repo, "feature")[0] == "Test|rename a label"

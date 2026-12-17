@@ -20,6 +20,9 @@ on:
   pull_request:
   push:
     branches: [main]
+concurrency:
+  group: obfuscate-${{{{ github.head_ref || github.ref }}}}
+  cancel-in-progress: true
 jobs:
   obfuscate:
     runs-on: ubuntu-latest

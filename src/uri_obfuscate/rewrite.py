@@ -31,6 +31,7 @@ class RewriteResult:
     graph: Graph
     warnings: list[str] = field(default_factory=list)
     mapping: dict[str, str] = field(default_factory=dict)  # source IRI -> obfuscated IRI
+    kept_hashes: set[str] = field(default_factory=set)  # listed-namespace IRIs that already look hashed
 
 
 def protected_iris(graphs: Iterable[Graph], cfg: Config) -> set[str]:
@@ -57,6 +58,11 @@ def rewrite_graph(g: Graph, cfg: Config, protected: set[str], source: str = "") 
     cache: dict[URIRef, URIRef] = {}
 
     def rewrite(term):
+        if isinstance(term, Literal) and term.datatype is not None:
+            datatype = rewrite(term.datatype)  # e.g. "A1"^^shop:Code
+            if datatype == term.datatype:
+                return term
+            return Literal(str(term), datatype=datatype)
         if not isinstance(term, URIRef):
             return term
         if term not in cache:
@@ -64,6 +70,8 @@ def rewrite_graph(g: Graph, cfg: Config, protected: set[str], source: str = "") 
             new = None if iri in protected else hashing.obfuscate(iri, cfg.namespaces)
             if new is None:
                 cache[term] = term
+                if iri not in protected and _looks_hashed(iri, cfg.namespaces):
+                    result.kept_hashes.add(iri)
             else:
                 cache[term] = URIRef(new)
                 result.mapping[iri] = new
@@ -91,9 +99,19 @@ def rewrite_graph(g: Graph, cfg: Config, protected: set[str], source: str = "") 
     return result
 
 
+def _looks_hashed(iri: str, namespaces) -> bool:
+    prefix = hashing.match_prefix(iri, namespaces)
+    return prefix is not None and hashing.is_hash_shaped(iri[len(prefix):])
+
+
 def check_collisions(results: Iterable[RewriteResult]) -> None:
-    """Raise CollisionError when two source IRIs map to the same output."""
-    seen: dict[str, str] = {}
+    """Raise CollisionError when two source IRIs map to the same output.
+
+    IRIs that were already hashed in the source count too: a new hash equal
+    to one of them would silently merge two different terms.
+    """
+    results = list(results)
+    seen: dict[str, str] = {iri: iri for result in results for iri in result.kept_hashes}
     for result in results:
         for src, obf in result.mapping.items():
             other = seen.setdefault(obf, src)

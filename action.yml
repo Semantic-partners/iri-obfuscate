@@ -39,7 +39,8 @@ runs:
         THIS_REPO: ${{ github.repository }}
       run: |
         is_pr=false
-        if [[ "$EVENT" == pull_request || "$EVENT" == pull_request_target ]]; then is_pr=true; fi
+        # Only pull_request: pull_request_target runs with a write token on untrusted code, so it only gets a check.
+        if [[ "$EVENT" == pull_request ]]; then is_pr=true; fi
         mode="$MODE"
         if [[ "$mode" == auto ]]; then
           if [[ "$is_pr" == true && "$HEAD_REPO" == "$THIS_REPO" ]]; then mode=write; else mode=check; fi

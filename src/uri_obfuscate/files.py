@@ -43,4 +43,4 @@ def existing_outputs(cfg: Config) -> set[Path]:
     if not cfg.output_root.is_dir():
         return set()
     tail = f"{cfg.output_suffix}.ttl"
-    return {p for p in cfg.output_root.rglob(f"*{tail}") if p.is_file() and p.name.endswith(tail)}
+    return {p for p in cfg.output_root.rglob(f"*{tail}") if p.is_file()}

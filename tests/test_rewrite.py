@@ -194,3 +194,23 @@ def test_literal_namespace_in_prose_no_warning():
     g = Graph().parse(data=ttl, format="turtle")
     cfg = make_cfg()
     assert rewrite_graph(g, cfg, protected_iris([g], cfg)).warnings == []
+
+
+def test_datatype_rewritten():
+    ttl = PREFIXES + 'shop:Order shop:code "A1"^^shop:Code .\nshop:Code a rdfs:Datatype .\n'
+    g = Graph().parse(data=ttl, format="turtle")
+    cfg = make_cfg()
+    out = rewrite_graph(g, cfg, protected_iris([g], cfg)).graph
+    code = URIRef(obfuscate(SHOP + "Code", [SHOP]))
+    literals = [o for o in out.objects() if isinstance(o, Literal)]
+    assert literals == [Literal("A1", datatype=code)]
+    assert (code, RDF.type, RDFS.Datatype) in out
+
+
+def test_collision_with_hash_shaped_source():
+    hashed = obfuscate(SHOP + "Order", [SHOP])
+    ttl = PREFIXES + f"shop:Order rdfs:label \"a\" .\n<{hashed}> rdfs:label \"b\" .\n"
+    g = Graph().parse(data=ttl, format="turtle")
+    cfg = make_cfg()
+    with pytest.raises(CollisionError):
+        check_collisions([rewrite_graph(g, cfg, protected_iris([g], cfg))])

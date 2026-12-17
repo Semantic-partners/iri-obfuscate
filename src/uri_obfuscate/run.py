@@ -25,7 +25,10 @@ class Plan:
 
 
 def _parse(path: Path, name: str) -> Graph | str:
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise ParseError(f"{name}: not UTF-8 ({exc.reason} at byte {exc.start})") from exc
     if not text.strip():
         return ""
     try:
@@ -34,7 +37,7 @@ def _parse(path: Path, name: str) -> Graph | str:
         raise ParseError(f"{name}: {exc}") from exc
 
 
-def _name(cfg: Config, path: Path) -> str:
+def display_path(cfg: Config, path: Path) -> str:
     """A path as people see it: relative to the config file where possible."""
     try:
         return str(path.relative_to(cfg.base_dir))
@@ -44,7 +47,7 @@ def _name(cfg: Config, path: Path) -> str:
 
 def build_plan(cfg: Config) -> Plan:
     """Work out every output in memory. Nothing is written."""
-    inputs = {src: _parse(src, _name(cfg, src)) for src in select_inputs(cfg)}
+    inputs = {src: _parse(src, display_path(cfg, src)) for src in select_inputs(cfg)}
     graphs = [g for g in inputs.values() if isinstance(g, Graph)]
     protected = protected_iris(graphs, cfg)
 
@@ -55,7 +58,7 @@ def build_plan(cfg: Config) -> Plan:
         if isinstance(parsed, str):
             plan.outputs[target] = ""
             continue
-        result = rewrite_graph(parsed, cfg, protected, source=_name(cfg, src))
+        result = rewrite_graph(parsed, cfg, protected, source=display_path(cfg, src))
         results.append(result)
         plan.warnings.extend(result.warnings)
         plan.outputs[target] = result.graph
@@ -69,7 +72,10 @@ def build_plan(cfg: Config) -> Plan:
 def _up_to_date(path: Path, expected: Graph | str) -> bool:
     if not path.exists():
         return False
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return False
     if isinstance(expected, str):
         return text == expected
     try:

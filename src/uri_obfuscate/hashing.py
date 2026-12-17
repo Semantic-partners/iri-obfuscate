@@ -20,8 +20,7 @@ import hashlib
 import re
 from typing import Sequence
 
-HASH_LENGTH = 16
-HASH_RE = re.compile(r"^[a-z2-7]{16}$")
+HASH_RE = re.compile(r"^[a-z2-7]{16}$")  # 80 bits in base32
 
 
 def is_hash_shaped(local: str) -> bool:

@@ -15,7 +15,7 @@ from typing import Sequence
 from . import __version__
 from .config import DEFAULT_CONFIG, ConfigError, load_config
 from .rewrite import CollisionError
-from .run import ParseError, apply, build_plan, diff
+from .run import ParseError, apply, build_plan, diff, display_path
 
 OK, STALE, ERROR = 0, 1, 2
 
@@ -40,12 +40,6 @@ def _parser() -> argparse.ArgumentParser:
         )
     return parser
 
-
-def _show(path: Path, base: Path) -> str:
-    try:
-        return str(path.relative_to(base))
-    except ValueError:
-        return str(path)
 
 
 def _summary(title: str, paths: list[str], warnings: list[str]) -> None:
@@ -75,7 +69,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"WARNING {warning}", file=sys.stderr)
 
     if args.command == "check":
-        changed = [_show(p, cfg.base_dir) for p in diff(plan)]
+        changed = [display_path(cfg, p) for p in diff(plan)]
         if not changed:
             print("Obfuscated files are up to date.")
             _summary("up to date", [], warnings)
@@ -86,7 +80,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _summary("out of date", changed, warnings)
         return STALE
 
-    touched = [_show(p, cfg.base_dir) for p in apply(plan)]
+    touched = [display_path(cfg, p) for p in apply(plan)]
     if touched:
         print("Updated:")
         for path in touched:

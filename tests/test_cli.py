@@ -142,3 +142,12 @@ def test_version(capsys):
         main(["--version"])
     assert exit_info.value.code == 0
     assert __version__ in capsys.readouterr().out
+
+
+def test_non_utf8_input(repo, capsys):
+    bad = repo / "ontologies/approved/latin/latin.ttl"
+    bad.parent.mkdir()
+    bad.write_bytes('<https://example.org/x> <https://example.org/p> "caf\xe9" .\n'.encode("latin-1"))
+    assert main(["check"]) == 2
+    err = capsys.readouterr().err
+    assert "ERROR" in err and "latin.ttl" in err and "not UTF-8" in err

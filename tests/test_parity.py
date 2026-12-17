@@ -6,7 +6,7 @@ import pytest
 from rdflib import Graph, URIRef
 
 from uri_obfuscate.cli import main
-from uri_obfuscate.parity import compare_trees, old_style
+from parity import compare_trees, old_style
 
 NS = "https://example.org/ontology/shop#"
 SUFFIX = "_obfuscated"

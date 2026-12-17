@@ -39,6 +39,9 @@ on:
   pull_request:
   push:
     branches: [main]
+concurrency:
+  group: obfuscate-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 jobs:
   obfuscate:
     runs-on: ubuntu-latest
@@ -50,11 +53,14 @@ jobs:
       - uses: Semantic-partners/uri-obfuscate@v1
 ```
 
+`concurrency` makes a new push cancel a run that is still busy on the same branch, so two runs never commit over each other. `statuses: write` lets the action mark its own commit as checked, so the pull request isn't left waiting for this workflow.
+
 What happens:
 
 - **On a pull request**, the action regenerates the obfuscated files and commits them to the pull request's branch. Reviewers see the change to the ontology and its obfuscated copy side by side. Pull before you push again, because your branch now has one extra commit.
 - **On `main`**, it only checks that the obfuscated files are up to date. It never pushes to `main`.
-- **On a pull request from a fork**, it only checks, because it can't push to someone else's fork. Run `uri-obfuscate write` yourself and commit the result.
+- **On a pull request from a fork**, it only checks, because it can't push to someone else's fork. Run `uri-obfuscate write` yourself and commit the result. The same goes for `pull_request_target` events.
+- The action sets up Python 3.12 with `actions/setup-python`. Later steps in the same job use that Python too.
 
 Inputs, all optional:
 
@@ -97,7 +103,7 @@ A complete example is in [`examples/`](examples/).
 | Left readable | An IRI that is exactly one of your namespaces, such as `https://example.org/ontology/shop#` |
 | Left readable | IRIs in your `keep` list, and IRIs in other namespaces (`owl:`, `rdfs:`, `sh:` and so on) |
 | Left as is | Labels, comments and all other text values. If a text value contains one of your term IRIs, you get a warning: that IRI won't match the hashed one. |
-| Left as is | IRIs that already look like a hash, so running the tool on its own output changes nothing |
+| Left as is | IRIs that already look like a hash (exactly 16 characters from `a–z` and `2–7`), so running the tool on its own output changes nothing. A readable name of exactly that shape, such as `deliveryschedule`, would also stay readable. Names with capitals, other digits or another length are never affected. |
 
 ## Design choices
 
@@ -144,4 +150,7 @@ All examples, including the cases that stay unchanged, are in [`test-vectors.yml
 python3.12 -m venv .venv && .venv/bin/pip install -e '.[test]'
 .venv/bin/python -m pytest -q          # fast tests
 .venv/bin/python -m pytest -m act      # runs the action end to end with act and Docker (slow)
+URI_OBFUSCATE_LOCAL_REPOS=path/to/clones .venv/bin/python -m pytest -m local
+                                       # compares with older obfuscation scripts on local clones;
+                                       # needs a local-validation/cases.yml (not in git)
 ```

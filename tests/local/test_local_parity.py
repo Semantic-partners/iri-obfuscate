@@ -21,7 +21,7 @@ from acthelpers import (
 )
 from uri_obfuscate.cli import main
 from uri_obfuscate.config import load_config
-from uri_obfuscate.parity import compare_trees
+from parity import compare_trees
 
 LOCAL_DIR = REPO_ROOT / "local-validation"
 CASES_FILE = LOCAL_DIR / "cases.yml"
