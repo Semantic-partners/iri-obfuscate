@@ -14,17 +14,23 @@ def code_blocks(language: str) -> list[str]:
     return re.findall(rf"```{language}\n(.*?)```", README, flags=re.S)
 
 
+NAMESPACES = ["https://example.org/ontology/shop#", "https://example.org/data/shop/"]
+
+
 def test_hash_table_rows():
     rows = re.findall(
-        r"^\| `(https://[^`]+)` \| `(https://[^`]+)` \| (?:`([^`]*)`|\(empty\)) \| `([^`]+)` \| `(https://[^`]+)` \|$",
+        r"^\| `(https://[^`]+)` \| `([^`]+)` \| (?:`([^`]*)`|\(empty\)) \| `([^`]+)` \| `(https://[^`]+)` \|$",
         README,
         flags=re.M,
     )
     assert len(rows) == 4
-    for namespace, iri, class_part, id_part, result in rows:
-        assert obfuscate(iri, [namespace]) == result
-        sep = "/" if "/" in iri[len(namespace):] else ""
-        assert iri == namespace + class_part + sep + id_part if class_part else iri == namespace + id_part
+    for iri, hashed_part, class_part, id_part, result in rows:
+        assert obfuscate(iri, NAMESPACES) == result
+        namespace = result[: -16]
+        assert iri == namespace + hashed_part
+        assert hashed_part == (f"{class_part}{hashed_part[len(class_part)]}{id_part}" if class_part else id_part)
+    for namespace in NAMESPACES:
+        assert f"`{namespace}`" in README
 
 
 def test_intro_example():

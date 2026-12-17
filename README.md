@@ -103,37 +103,24 @@ A complete example is in [`examples/`](examples/).
 | Left readable | The ontology IRI, version IRIs and imported IRIs (`owl:versionIRI`, `owl:imports`, `owl:priorVersion`, `owl:backwardCompatibleWith`, `owl:incompatibleWith`) |
 | Left readable | An IRI that is exactly one of your namespaces, such as `https://example.org/ontology/shop#` |
 | Left readable | IRIs in your `keep` list |
-| Left readable | Every IRI outside your `namespaces`, including the standard vocabularies listed below |
+| Left readable | Every IRI outside your `namespaces`, such as `owl:`, `rdfs:` or `sh:` terms |
 | Left as is | Labels, comments and all other text values. If a text value contains one of your term IRIs, you get a warning: that IRI won't match the hashed one. |
 | Left as is | IRIs that already look like a hash (exactly 16 characters from `a–z` and `2–7`), so running the tool on its own output changes nothing. A readable name of exactly that shape, such as `deliveryschedule`, would also stay readable. Names with capitals, other digits or another length are never affected. |
-
-Standard vocabularies are never hashed, because they are not in your `namespaces`. For example:
-
-| Prefix | Namespace |
-|---|---|
-| `rdf:` | `http://www.w3.org/1999/02/22-rdf-syntax-ns#` |
-| `rdfs:` | `http://www.w3.org/2000/01/rdf-schema#` |
-| `owl:` | `http://www.w3.org/2002/07/owl#` |
-| `xsd:` | `http://www.w3.org/2001/XMLSchema#` |
-| `sh:` | `http://www.w3.org/ns/shacl#` |
-| `skos:` | `http://www.w3.org/2004/02/skos/core#` |
-| `dcterms:` | `http://purl.org/dc/terms/` |
 
 ## Design choices
 
 - **Exact namespaces, no auto-detection.** You can always see exactly what gets hashed.
 - **One hashing rule for everyone, not configurable.** Teams refer to each other's terms, so a term must get the same hash in every repository.
 - **Ontology, version and import IRIs stay readable**, so you can still see which ontology and version a file is, and what it imports.
-- **Commit on the pull request, not after the merge.** Reviewers see the result, and nothing has to push to a protected `main`.
 - **Only Turtle**, in and out. Comments and layout of the source are not kept in the output, which is a generated file and should not be edited by hand.
 
 ## Hashing algorithm
 
 ### Why 16 characters of base32
 
-- **Short, and still safe.** Even with 100 million terms in a single namespace, the chance of two of them getting the same hash is about 1 in 240 million. The tool stops if a collision ever happens.
+- **Only safe characters.** A hash only uses lowercase `a–z` and the digits `2–7`: no capitals, no `-`, `_`, `+`, `/` or `=`. It never needs escaping in an IRI, a file name or a Turtle name like `shop:ia4f6ahsawitscvc`, and there are no `0`/`O` or `1`/`l` mix-ups. Base64 would be two characters shorter, but needs capitals and `-` and `_`.
+- **Short, and still no collisions in practice.** Even with 100 million terms in a single namespace, the chance of two of them getting the same hash is about 1 in 240 million. The tool stops if a collision ever happens.
 - **Namespaces never collide with each other.** The namespace stays part of the IRI, so only terms in the same namespace could ever get the same hash.
-- **Easy to read and type.** Base32 only uses lowercase letters and the digits 2–7, which work in URLs and are hard to mix up.
 
 ### How the hashes are made
 
@@ -159,14 +146,14 @@ https://example.org/data/shop/order/A-1001
 - hashed: the bytes of `order`, a zero byte, then the bytes of `A-1001`
 - result: `https://example.org/data/shop/nl7qgutk6pqls7o6`
 
-More examples (an empty class means the rest had no `/` or `#`):
+More examples, using the namespaces `https://example.org/ontology/shop#` and `https://example.org/data/shop/`. The hashed part is the IRI without its namespace. Its first `/` or `#` becomes the zero byte between class and id.
 
-| Namespace | IRI | Class | Id | Result |
+| IRI | Hashed part | Class | Id | Result |
 |---|---|---|---|---|
-| `https://example.org/ontology/shop#` | `https://example.org/ontology/shop#Order` | (empty) | `Order` | `https://example.org/ontology/shop#ia4f6ahsawitscvc` |
-| `https://example.org/data/shop/` | `https://example.org/data/shop/order/A-1001` | `order` | `A-1001` | `https://example.org/data/shop/nl7qgutk6pqls7o6` |
-| `https://example.org/data/shop/` | `https://example.org/data/shop/order/A-1001/v2` | `order` | `A-1001/v2` | `https://example.org/data/shop/m4iv3fcxx3wzhdsi` |
-| `https://example.org/data/shop/` | `https://example.org/data/shop/A-1001` | (empty) | `A-1001` | `https://example.org/data/shop/tedofi6yjuspnpb2` |
+| `https://example.org/ontology/shop#Order` | `Order` | (empty) | `Order` | `https://example.org/ontology/shop#ia4f6ahsawitscvc` |
+| `https://example.org/data/shop/order/A-1001` | `order/A-1001` | `order` | `A-1001` | `https://example.org/data/shop/nl7qgutk6pqls7o6` |
+| `https://example.org/data/shop/order/A-1001/v2` | `order/A-1001/v2` | `order` | `A-1001/v2` | `https://example.org/data/shop/m4iv3fcxx3wzhdsi` |
+| `https://example.org/data/shop/A-1001` | `A-1001` | (empty) | `A-1001` | `https://example.org/data/shop/tedofi6yjuspnpb2` |
 
 In Python:
 
@@ -185,6 +172,8 @@ local = base64.b32encode(first_10_bytes).decode("ascii").lower()
 
 assert namespace + local == "https://example.org/data/shop/nl7qgutk6pqls7o6"
 ```
+
+The same rule in [Java](examples/hashing/java/UriObfuscate.java) and [C#](examples/hashing/dotnet/UriObfuscate.cs). Both are tested against the examples below.
 
 All examples, including the cases that stay unchanged, are in [`test-vectors.yml`](test-vectors.yml). Use them to test your own implementation.
 
