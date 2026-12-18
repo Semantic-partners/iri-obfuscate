@@ -6,23 +6,23 @@
 @prefix vaem: <http://www.linkedmodel.org/1.2/schema/vaem#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-shop:fyudbf3564vspppy a sh:NodeShape ;
+shop:2ca2muiurpyjcj2w a sh:NodeShape ;
     sh:property [ sh:datatype xsd:string ;
             sh:minCount 1 ;
-            sh:path shop:ffq3lp7ks4mzy2ym ] ;
-    sh:targetClass shop:ia4f6ahsawitscvc .
+            sh:path shop:33l2akqjbz27rbkj ] ;
+    sh:targetClass shop:npqjbas4tfyqgwxo .
 
-shop:zjbl56xciidzsx77 a owl:ObjectProperty ;
+shop:x3vsb66wo2kqqxbg a owl:ObjectProperty ;
     rdfs:label "contains"@en ;
-    rdfs:domain shop:ia4f6ahsawitscvc ;
-    rdfs:range shop:iawfe5drgek3zpjo .
+    rdfs:domain shop:npqjbas4tfyqgwxo ;
+    rdfs:range shop:7opprfaxlqzhi4hx .
 
-shop:ffq3lp7ks4mzy2ym a owl:DatatypeProperty ;
+shop:33l2akqjbz27rbkj a owl:DatatypeProperty ;
     rdfs:label "order number"@en ;
-    rdfs:domain shop:ia4f6ahsawitscvc ;
+    rdfs:domain shop:npqjbas4tfyqgwxo ;
     rdfs:range xsd:string .
 
-shop:iawfe5drgek3zpjo a owl:Class ;
+shop:7opprfaxlqzhi4hx a owl:Class ;
     rdfs:label "Product"@en ;
     rdfs:isDefinedBy <https://example.org/ontology/shop> .
 
@@ -32,7 +32,7 @@ shop:iawfe5drgek3zpjo a owl:Class ;
     owl:versionIRI <https://example.org/ontology/shop/1.0.0> ;
     owl:versionInfo "1.0.0" .
 
-shop:ia4f6ahsawitscvc a owl:Class ;
+shop:npqjbas4tfyqgwxo a owl:Class ;
     rdfs:label "Order"@en ;
     rdfs:comment "A customer's request to buy one or more products."@en ;
     rdfs:isDefinedBy <https://example.org/ontology/shop> .

@@ -7,7 +7,7 @@
     owl:imports <https://example.org/ontology/shop/1.0.0> ;
     owl:versionIRI <https://example.org/ontology/shop-extra/1.0.0> .
 
-extra:s7obrubqv5klrkrp a owl:Class ;
+extra:xo7o2vccym7mgy74 a owl:Class ;
     rdfs:label "Gift order"@en ;
-    rdfs:subClassOf shop:ia4f6ahsawitscvc .
+    rdfs:subClassOf shop:npqjbas4tfyqgwxo .
 

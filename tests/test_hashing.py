@@ -32,7 +32,7 @@ def test_class_salts():
 
 
 def test_known_digest():
-    expected = SHOP + base64.b32encode(hashlib.sha256(b"\x00Order").digest()[:10]).decode().lower()
+    expected = SHOP + base64.b32encode(hashlib.sha256(b"Order").digest()[:10]).decode().lower()
     assert obfuscate(SHOP + "Order", [SHOP]) == expected
 
 

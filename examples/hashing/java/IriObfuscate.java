@@ -35,25 +35,11 @@ public class IriObfuscate {
             return null;
         }
 
-        // 3. Split at the first "/" or "#".
-        int cut = firstSeparator(rest);
-        String classPart = cut < 0 ? "" : rest.substring(0, cut);
-        String idPart = cut < 0 ? rest : rest.substring(cut + 1);
+        // 3. SHA-256 of the rest, exactly as it is, as UTF-8.
+        byte[] digest = sha256(rest.getBytes(StandardCharsets.UTF_8));
 
-        // 4. SHA-256 of class + zero byte + id, as UTF-8.
-        byte[] data = (classPart + "\0" + idPart).getBytes(StandardCharsets.UTF_8);
-        byte[] digest = sha256(data);
-
-        // 5. and 6. The first 10 bytes as 16 lowercase base32 characters, after the namespace.
+        // 4. The first 10 bytes as 16 lowercase base32 characters, after the namespace.
         return namespace + base32(Arrays.copyOf(digest, 10));
-    }
-
-    private static int firstSeparator(String rest) {
-        int slash = rest.indexOf('/');
-        int hash = rest.indexOf('#');
-        if (slash < 0) return hash;
-        if (hash < 0) return slash;
-        return Math.min(slash, hash);
     }
 
     private static byte[] sha256(byte[] data) {

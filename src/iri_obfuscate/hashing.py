@@ -5,12 +5,9 @@ For an IRI and a list of namespace prefixes:
 1. Take the longest listed prefix the IRI starts with. No match: unchanged.
 2. The rest of the IRI is the suffix. An empty suffix (a bare namespace) or a
    suffix that already looks like a hash is left unchanged.
-3. Split the suffix at its first "/" or "#": the part before is the class,
-   the part after is the id. Without a separator the class is empty.
-4. Hash the UTF-8 bytes of class + "\\0" + id with SHA-256.
-5. Keep the first 80 bits (10 bytes) and write them as lowercase base32:
-   exactly 16 characters, no padding.
-6. The new IRI is prefix + those 16 characters.
+3. Hash the UTF-8 bytes of the suffix, exactly as it is, with SHA-256.
+4. Keep the first 80 bits (10 bytes) and write them as lowercase base32:
+   exactly 16 characters, no padding. The new IRI is prefix + those characters.
 """
 
 from __future__ import annotations
@@ -43,15 +40,6 @@ def match_prefix(iri: str, prefixes: Sequence[str]) -> str | None:
     return best
 
 
-def split_suffix(suffix: str) -> tuple[str, str]:
-    """Split a suffix into (class, id) at its first "/" or "#"."""
-    positions = [i for i in (suffix.find("/"), suffix.find("#")) if i >= 0]
-    if not positions:
-        return "", suffix
-    cut = min(positions)
-    return suffix[:cut], suffix[cut + 1 :]
-
-
 def obfuscate(iri: str, prefixes: Sequence[str]) -> str | None:
     """Return the obfuscated IRI, or None when the IRI is not rewritten."""
     prefix = match_prefix(iri, prefixes)
@@ -60,5 +48,4 @@ def obfuscate(iri: str, prefixes: Sequence[str]) -> str | None:
     suffix = iri[len(prefix) :]
     if not suffix or is_hash_shaped(suffix):
         return None
-    klass, ident = split_suffix(suffix)
-    return prefix + hash_local(klass + "\0" + ident)
+    return prefix + hash_local(suffix)
