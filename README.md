@@ -187,3 +187,7 @@ URI_OBFUSCATE_LOCAL_REPOS=path/to/clones .venv/bin/python -m pytest -m local
                                        # compares with older obfuscation scripts on local clones;
                                        # needs a local-validation/cases.yml (not in git)
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
