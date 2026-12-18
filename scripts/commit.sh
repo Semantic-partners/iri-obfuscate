@@ -8,7 +8,7 @@ set -euo pipefail
 : "${TARGET_BRANCH:?TARGET_BRANCH is required}"
 OUTPUT_SUFFIX="${OUTPUT_SUFFIX:-_obfuscated}"
 GITHUB_API_URL="${GITHUB_API_URL:-https://api.github.com}"
-STATUS_CONTEXT="${STATUS_CONTEXT:-uri-obfuscate}"
+STATUS_CONTEXT="${STATUS_CONTEXT:-iri-obfuscate}"
 
 BOT_NAME="github-actions[bot]"
 BOT_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"

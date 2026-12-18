@@ -1,9 +1,9 @@
-"""Parity of uri-obfuscate with a repository's previous obfuscation script (marker: local).
+"""Parity of iri-obfuscate with a repository's previous obfuscation script (marker: local).
 
 The cases live outside version control, in local-validation/cases.yml, because they
 describe private repositories. Run with:
 
-    URI_OBFUSCATE_LOCAL_REPOS=<folder with the clones> python -m pytest -m local -s
+    IRI_OBFUSCATE_LOCAL_REPOS=<folder with the clones> python -m pytest -m local -s
 
 Each clone is only read: tests work on a copy whose only remote is a local bare repo.
 """
@@ -19,20 +19,20 @@ from acthelpers import (
     REPO_ROOT, WORKFLOW, act_available, clone_copy, git, pr_payload, remote_changed_files,
     remote_log, run_act,
 )
-from uri_obfuscate.cli import main
-from uri_obfuscate.config import load_config
+from iri_obfuscate.cli import main
+from iri_obfuscate.config import load_config
 from parity import compare_trees
 
 LOCAL_DIR = REPO_ROOT / "local-validation"
 CASES_FILE = LOCAL_DIR / "cases.yml"
-REPOS = os.environ.get("URI_OBFUSCATE_LOCAL_REPOS")
-OUR_WORKFLOW = ".github/workflows/uri-obfuscate.yml"
+REPOS = os.environ.get("IRI_OBFUSCATE_LOCAL_REPOS")
+OUR_WORKFLOW = ".github/workflows/iri-obfuscate.yml"
 BOT_MESSAGE = "github-actions[bot]|chore(obfuscation): regenerate obfuscated ontologies [skip ci]"
 
 pytestmark = [
     pytest.mark.local,
     pytest.mark.skipif(not REPOS or not CASES_FILE.exists(),
-                       reason="set URI_OBFUSCATE_LOCAL_REPOS and provide local-validation/cases.yml"),
+                       reason="set IRI_OBFUSCATE_LOCAL_REPOS and provide local-validation/cases.yml"),
 ]
 
 CASES = yaml.safe_load(CASES_FILE.read_text()) if CASES_FILE.exists() else []
@@ -42,7 +42,7 @@ by_case = pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def copy_case(case: dict, tmp_path: Path) -> Path:
     source = Path(REPOS) / case["clone"]
     repo = clone_copy(source, tmp_path / case["name"])
-    shutil.copy(LOCAL_DIR / case["config"], repo / ".uri-obfuscate.yml")
+    shutil.copy(LOCAL_DIR / case["config"], repo / ".iri-obfuscate.yml")
     return repo
 
 
@@ -67,7 +67,7 @@ def write(repo: Path, monkeypatch, capsys) -> str:
 @by_case
 def test_cli_parity(case, tmp_path, monkeypatch, capsys):
     repo = copy_case(case, tmp_path)
-    cfg, _ = load_config(repo / ".uri-obfuscate.yml")
+    cfg, _ = load_config(repo / ".iri-obfuscate.yml")
     old = old_outputs(repo, cfg.output_root, cfg.output_suffix)
     write(repo, monkeypatch, capsys)
     report = compare_trees(
@@ -102,7 +102,7 @@ def test_act_pr(case, tmp_path, monkeypatch, capsys):
     workflow.write_text(WORKFLOW.format(with_block=""))
     write(repo, monkeypatch, capsys)
     git(repo, "add", "-A")
-    git(repo, "commit", "-qm", "switch to uri-obfuscate")
+    git(repo, "commit", "-qm", "switch to iri-obfuscate")
     git(repo, "push", "-q", "origin", "main")
 
     git(repo, "checkout", "-qb", "feature")

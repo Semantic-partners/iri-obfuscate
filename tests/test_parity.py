@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from rdflib import Graph, URIRef
 
-from uri_obfuscate.cli import main
+from iri_obfuscate.cli import main
 from parity import compare_trees, old_style
 
 NS = "https://example.org/ontology/shop#"
@@ -46,7 +46,7 @@ def tree(tmp_path, monkeypatch):
     (tmp_path / "approved/shop").mkdir(parents=True)
     (tmp_path / "approved/shop/shop.ttl").write_text(SOURCE)
     (tmp_path / "approved/empty.ttl").write_text("")
-    (tmp_path / ".uri-obfuscate.yml").write_text(CONFIG)
+    (tmp_path / ".iri-obfuscate.yml").write_text(CONFIG)
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     assert main(["write"]) == 0

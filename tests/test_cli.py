@@ -6,9 +6,9 @@ from rdflib import Graph
 from rdflib.compare import isomorphic
 
 from conftest import REPO_ROOT
-from uri_obfuscate import __version__
-from uri_obfuscate.cli import main
-from uri_obfuscate.hashing import obfuscate
+from iri_obfuscate import __version__
+from iri_obfuscate.cli import main
+from iri_obfuscate.hashing import obfuscate
 
 SHOP = "https://example.org/ontology/shop#"
 
@@ -116,7 +116,7 @@ def test_invalid_turtle(repo, capsys):
 
 
 def test_config_error_exit_2(repo, capsys):
-    cfg = repo / ".uri-obfuscate.yml"
+    cfg = repo / ".iri-obfuscate.yml"
     cfg.write_text(cfg.read_text() + "namspaces: []\n")
     assert main(["check"]) == 2
     assert "namspaces" in capsys.readouterr().err

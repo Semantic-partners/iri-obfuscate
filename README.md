@@ -1,28 +1,35 @@
-# uri-obfuscate
+# iri-obfuscate
 
-Makes a copy of your Turtle ontologies in which the IRIs of your own terms are replaced by short, meaningless hashes. Labels, comments and everything else stay as they are, so the published files are still readable. The IRIs just no longer depend on what a term is called.
+Obfuscate the IRIs in your Turtle files, such as ontologies, vocabularies, SHACL shapes or data: every term in your namespaces gets a short, meaningless hash instead of a readable name.
 
 ```text
 https://example.org/ontology/shop#Order   →   https://example.org/ontology/shop#ia4f6ahsawitscvc
 ```
 
-The same term always gets the same hash, in every file and in every repository that uses this tool.
+Why you would want that:
+
+- **Labels and descriptions do the explaining.** The IRI no longer says what a term means, so its label and description have to. Nobody can rely on a well-chosen IRI instead.
+- **The IRI is separate from the name.** Data and code refer to an opaque IRI, not to how a term happens to be named. This is the first step towards renaming a term without breaking anything that uses it.
+- **The IRI gives nothing away on its own.** IRIs end up in URLs, logs, error messages and data shared with others. A hashed IRI doesn't reveal what a term or record is, such as an unreleased product or a customer name. Only someone with access to the triples about that IRI can tell.
+- **Language free.** No English name is baked into the IRI; labels in every language are equal.
+
+The tool writes obfuscated copies of your files. Labels, comments and everything else stay as they are. The same term always gets the same hash, in every file and in every repository that uses this tool.
 
 ## Install
 
 ```bash
-pipx install git+https://github.com/Semantic-partners/uri-obfuscate@v1
+pipx install git+https://github.com/Semantic-partners/iri-obfuscate@v1
 ```
 
-Or, from a local clone: `pip install -e path/to/uri-obfuscate`.
+Or, from a local clone: `pip install -e path/to/iri-obfuscate`.
 
 ## Use it on your machine
 
-Put a `.uri-obfuscate.yml` in your repository (see [Config](#config)) and run:
+Put a `.iri-obfuscate.yml` in your repository (see [Config](#config)) and run:
 
 ```bash
-uri-obfuscate write     # create or update the obfuscated copies
-uri-obfuscate check     # are the obfuscated copies up to date? changes nothing
+iri-obfuscate write     # create or update the obfuscated copies
+iri-obfuscate check     # are the obfuscated copies up to date? changes nothing
 ```
 
 Both commands take `--config path/to/config.yml` if your config is not in the current folder.
@@ -50,7 +57,7 @@ jobs:
       statuses: write
     steps:
       - uses: actions/checkout@v5
-      - uses: Semantic-partners/uri-obfuscate@v1
+      - uses: Semantic-partners/iri-obfuscate@v1
 ```
 
 `statuses: write` lets the action mark its own commit as checked, so the pull request isn't left waiting.
@@ -59,7 +66,7 @@ What happens:
 
 - **On a pull request**, the action regenerates the obfuscated files and commits them to the pull request's branch. Reviewers see the change to the ontology and its obfuscated copy side by side. Pull before you push again, because your branch now has one extra commit.
 - **On `main`**, it only checks that the obfuscated files are up to date. It never pushes to `main`.
-- **On a pull request from a fork**, it only checks, because it can't push to someone else's fork. Run `uri-obfuscate write` yourself and commit the result. The same goes for `pull_request_target` events.
+- **On a pull request from a fork**, it only checks, because it can't push to someone else's fork. Run `iri-obfuscate write` yourself and commit the result. The same goes for `pull_request_target` events.
 - The action sets up Python 3.12 with `actions/setup-python`. Later steps in the same job use that Python too.
 
 Inputs, all optional:
@@ -69,12 +76,12 @@ Inputs, all optional:
 | `mode` | `auto` | `auto` regenerates and commits on pull requests from this repository and checks everywhere else. `check` or `write` forces one of them. |
 | `commit` | `true` | Commit and push the regenerated files. Set to `false` to add your own steps, for example to commit together with other generated files. |
 | `commit-message` | `chore(obfuscation): regenerate obfuscated ontologies [skip ci]` | Message of that commit. |
-| `config` | `.uri-obfuscate.yml` | Where the config file is. |
+| `config` | `.iri-obfuscate.yml` | Where the config file is. |
 
 ## Config
 
 ```yaml
-# .uri-obfuscate.yml
+# .iri-obfuscate.yml
 source-root: ontologies/approved       # where your ontologies are
 output-root: ontologies/published      # where the obfuscated copies go
 include:                               # which files, relative to source-root
@@ -173,7 +180,7 @@ local = base64.b32encode(first_10_bytes).decode("ascii").lower()
 assert namespace + local == "https://example.org/data/shop/nl7qgutk6pqls7o6"
 ```
 
-The same rule in [Java](examples/hashing/java/UriObfuscate.java) and [C#](examples/hashing/dotnet/UriObfuscate.cs). Both are tested against the examples below.
+The same rule in [Java](examples/hashing/java/IriObfuscate.java) and [C#](examples/hashing/dotnet/IriObfuscate.cs). Both are tested against the examples below.
 
 All examples, including the cases that stay unchanged, are in [`test-vectors.yml`](test-vectors.yml). Use them to test your own implementation.
 
@@ -183,7 +190,7 @@ All examples, including the cases that stay unchanged, are in [`test-vectors.yml
 python3.12 -m venv .venv && .venv/bin/pip install -e '.[test]'
 .venv/bin/python -m pytest -q          # fast tests
 .venv/bin/python -m pytest -m act      # runs the action end to end with act and Docker (slow)
-URI_OBFUSCATE_LOCAL_REPOS=path/to/clones .venv/bin/python -m pytest -m local
+IRI_OBFUSCATE_LOCAL_REPOS=path/to/clones .venv/bin/python -m pytest -m local
                                        # compares with older obfuscation scripts on local clones;
                                        # needs a local-validation/cases.yml (not in git)
 ```

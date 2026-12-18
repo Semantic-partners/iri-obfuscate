@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from uri_obfuscate.config import Config, ConfigError
-from uri_obfuscate.files import existing_outputs, output_path, select_inputs
+from iri_obfuscate.config import Config, ConfigError
+from iri_obfuscate.files import existing_outputs, output_path, select_inputs
 
 
 def make_config(tmp_path: Path, include=("**/*.ttl",), suffix="_obfuscated") -> Config:

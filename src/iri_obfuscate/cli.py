@@ -1,7 +1,7 @@
-"""The uri-obfuscate command line.
+"""The iri-obfuscate command line.
 
-    uri-obfuscate check [--config PATH]   are the obfuscated files up to date?
-    uri-obfuscate write [--config PATH]   regenerate them
+    iri-obfuscate check [--config PATH]   are the obfuscated files up to date?
+    iri-obfuscate write [--config PATH]   regenerate them
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ OK, STALE, ERROR = 0, 1, 2
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="uri-obfuscate",
+        prog="iri-obfuscate",
         description="Generate copies of Turtle ontologies with hashed IRIs.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -47,7 +47,7 @@ def _summary(title: str, paths: list[str], warnings: list[str]) -> None:
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if not target:
         return
-    lines = [f"### uri-obfuscate: {title}", ""]
+    lines = [f"### iri-obfuscate: {title}", ""]
     lines += [f"- `{p}`" for p in paths]
     if warnings:
         lines += ["", "**Warnings**", ""] + [f"- {w}" for w in warnings]
@@ -74,7 +74,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("Obfuscated files are up to date.")
             _summary("up to date", [], warnings)
             return OK
-        print("Obfuscated files are out of date (run `uri-obfuscate write` and commit):")
+        print("Obfuscated files are out of date (run `iri-obfuscate write` and commit):")
         for path in changed:
             print(f"  {path}")
         _summary("out of date", changed, warnings)

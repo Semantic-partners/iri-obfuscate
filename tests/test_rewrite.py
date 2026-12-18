@@ -5,10 +5,10 @@ from rdflib import Graph, Literal, URIRef
 from rdflib.compare import isomorphic
 from rdflib.namespace import OWL, RDF, RDFS
 
-from uri_obfuscate import rewrite
-from uri_obfuscate.config import Config
-from uri_obfuscate.hashing import obfuscate
-from uri_obfuscate.rewrite import (
+from iri_obfuscate import rewrite
+from iri_obfuscate.config import Config
+from iri_obfuscate.hashing import obfuscate
+from iri_obfuscate.rewrite import (
     CollisionError,
     check_collisions,
     protected_iris,
