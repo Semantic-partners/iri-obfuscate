@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from uri_obfuscate.config import ConfigError, load_config
+from iri_obfuscate.config import ConfigError, load_config
 
 NS = "https://example.org/ontology/shop#"
 
@@ -19,7 +19,7 @@ def write_config(dir_: Path, **overrides) -> Path:
     data = {k: v for k, v in data.items() if v is not ...}
     dir_.mkdir(parents=True, exist_ok=True)
     (dir_ / "src").mkdir(exist_ok=True)
-    path = dir_ / ".uri-obfuscate.yml"
+    path = dir_ / ".iri-obfuscate.yml"
     path.write_text(yaml.safe_dump(data), encoding="utf-8")
     return path
 

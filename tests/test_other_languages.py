@@ -33,7 +33,7 @@ def run(cmd: list[str], **kwargs) -> list[str]:
 
 @pytest.mark.skipif(shutil.which("java") is None, reason="java not installed")
 def test_java_example():
-    assert run(["java", str(HASHING / "java" / "UriObfuscate.java")]) == expected()
+    assert run(["java", str(HASHING / "java" / "IriObfuscate.java")]) == expected()
 
 
 def _dotnet_image_present() -> bool:

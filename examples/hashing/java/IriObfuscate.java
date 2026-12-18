@@ -8,10 +8,10 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * The uri-obfuscate hashing rule in plain Java (11 or later, no dependencies).
+ * The iri-obfuscate hashing rule in plain Java (11 or later, no dependencies).
  * Copy the obfuscate method into your own code. See "How the hashes are made" in the README.
  */
-public class UriObfuscate {
+public class IriObfuscate {
 
     private static final String BASE32 = "abcdefghijklmnopqrstuvwxyz234567";
     private static final Pattern ALREADY_HASHED = Pattern.compile("[a-z2-7]{16}");

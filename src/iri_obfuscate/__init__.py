@@ -3,6 +3,6 @@
 from importlib.metadata import PackageNotFoundError, version
 
 try:
-    __version__ = version("uri-obfuscate")
+    __version__ = version("iri-obfuscate")
 except PackageNotFoundError:  # running from a source checkout without install
     __version__ = "0.0.0"

@@ -5,7 +5,7 @@ import re
 import yaml
 
 from conftest import REPO_ROOT
-from uri_obfuscate.hashing import obfuscate
+from iri_obfuscate.hashing import obfuscate
 
 README = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
 
@@ -47,7 +47,7 @@ def test_workflow_block():
     (workflow,) = [b for b in code_blocks("yaml") if "runs-on" in b]
     parsed = yaml.safe_load(workflow)
     steps = parsed["jobs"]["obfuscate"]["steps"]
-    assert steps[-1]["uses"] == "Semantic-partners/uri-obfuscate@v1"
+    assert steps[-1]["uses"] == "Semantic-partners/iri-obfuscate@v1"
     assert parsed["jobs"]["obfuscate"]["permissions"] == {"contents": "write", "statuses": "write"}
 
 
@@ -60,11 +60,11 @@ def test_workflow_matches_act_tests():
 
 
 def test_config_block_is_valid(tmp_path):
-    from uri_obfuscate.config import load_config
+    from iri_obfuscate.config import load_config
 
     (config,) = [b for b in code_blocks("yaml") if "source-root" in b]
     (tmp_path / "ontologies/approved").mkdir(parents=True)
-    path = tmp_path / ".uri-obfuscate.yml"
+    path = tmp_path / ".iri-obfuscate.yml"
     path.write_text(config)
     cfg, warnings = load_config(path)
     assert cfg.output_suffix == "_obfuscated"

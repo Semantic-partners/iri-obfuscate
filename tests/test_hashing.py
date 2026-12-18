@@ -6,7 +6,7 @@ import string
 import pytest
 
 from conftest import load_vectors
-from uri_obfuscate.hashing import HASH_RE, obfuscate
+from iri_obfuscate.hashing import HASH_RE, obfuscate
 
 VECTORS = load_vectors()
 SHOP = "https://example.org/ontology/shop#"

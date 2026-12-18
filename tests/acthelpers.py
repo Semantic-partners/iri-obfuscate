@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-ACTION = "Semantic-partners/uri-obfuscate@v1"
+ACTION = "Semantic-partners/iri-obfuscate@v1"
 IMAGE = "ubuntu-latest=catthehacker/ubuntu:act-latest"
 
 WORKFLOW = """name: Obfuscate ontologies
@@ -31,7 +31,7 @@ jobs:
       statuses: write
     steps:
       - uses: actions/checkout@v5
-      - uses: Semantic-partners/uri-obfuscate@v1
+      - uses: Semantic-partners/iri-obfuscate@v1
 {with_block}"""
 
 

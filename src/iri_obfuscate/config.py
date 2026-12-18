@@ -1,4 +1,4 @@
-"""Loading and validating .uri-obfuscate.yml."""
+"""Loading and validating .iri-obfuscate.yml."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import yaml
 
-DEFAULT_CONFIG = ".uri-obfuscate.yml"
+DEFAULT_CONFIG = ".iri-obfuscate.yml"
 DEFAULT_SUFFIX = "_obfuscated"
 
 REQUIRED_KEYS = ("source-root", "output-root", "include", "namespaces")

@@ -3,10 +3,10 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 /// <summary>
-/// The uri-obfuscate hashing rule in plain C# (.NET 8 or later, no packages).
+/// The iri-obfuscate hashing rule in plain C# (.NET 8 or later, no packages).
 /// Copy the Obfuscate method into your own code. See "How the hashes are made" in the README.
 /// </summary>
-public static class UriObfuscate
+public static class IriObfuscate
 {
     private const string Base32 = "abcdefghijklmnopqrstuvwxyz234567";
     private static readonly Regex AlreadyHashed = new("^[a-z2-7]{16}\\z");

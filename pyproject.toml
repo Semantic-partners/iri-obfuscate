@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "uri-obfuscate"
+name = "iri-obfuscate"
 version = "1.0.0"
-description = "Generate copies of Turtle ontologies with opaque, hashed IRIs."
+description = "Generate copies of Turtle files with opaque, hashed IRIs."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -17,7 +17,7 @@ dependencies = [
 test = ["pytest>=8"]
 
 [project.scripts]
-uri-obfuscate = "uri_obfuscate.cli:main"
+iri-obfuscate = "iri_obfuscate.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -25,7 +25,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    "local: runs against local clones of real repositories (set URI_OBFUSCATE_LOCAL_REPOS)",
+    "local: runs against local clones of real repositories (set IRI_OBFUSCATE_LOCAL_REPOS)",
     "act: runs the GitHub workflow locally with act (slow, needs Docker)",
 ]
 addopts = "-m 'not local and not act'"

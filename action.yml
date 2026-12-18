@@ -1,4 +1,4 @@
-name: uri-obfuscate
+name: iri-obfuscate
 description: Generate copies of Turtle ontologies with hashed IRIs, check them on pull requests and commit them.
 branding:
   icon: shield
@@ -16,7 +16,7 @@ inputs:
     default: "chore(obfuscation): regenerate obfuscated ontologies [skip ci]"
   config:
     description: "Path to the config file"
-    default: .uri-obfuscate.yml
+    default: .iri-obfuscate.yml
 
 runs:
   using: composite
@@ -25,7 +25,7 @@ runs:
       with:
         python-version: "3.12"
 
-    - name: Install uri-obfuscate
+    - name: Install iri-obfuscate
       shell: bash
       run: python -m pip install --quiet --disable-pip-version-check "$GITHUB_ACTION_PATH"
 
@@ -50,7 +50,7 @@ runs:
         echo "mode=$mode" >> "$GITHUB_OUTPUT"
         echo "branch=$branch" >> "$GITHUB_OUTPUT"
         echo "is_pr=$is_pr" >> "$GITHUB_OUTPUT"
-        echo "uri-obfuscate: event=$EVENT repo=$THIS_REPO head-repo=${HEAD_REPO:-none} mode=$mode branch=${branch:-none}"
+        echo "iri-obfuscate: event=$EVENT repo=$THIS_REPO head-repo=${HEAD_REPO:-none} mode=$mode branch=${branch:-none}"
 
     - name: Switch to the pull request branch
       if: steps.mode.outputs.mode == 'write' && steps.mode.outputs.is_pr == 'true' && inputs.commit == 'true'
@@ -64,12 +64,12 @@ runs:
           git checkout -B "$BRANCH" "origin/$BRANCH"
         fi
 
-    - name: Run uri-obfuscate ${{ steps.mode.outputs.mode }}
+    - name: Run iri-obfuscate ${{ steps.mode.outputs.mode }}
       shell: bash
       env:
         MODE: ${{ steps.mode.outputs.mode }}
         CONFIG: ${{ inputs.config }}
-      run: uri-obfuscate "$MODE" --config "$CONFIG"
+      run: iri-obfuscate "$MODE" --config "$CONFIG"
 
     - name: Commit the regenerated files
       if: steps.mode.outputs.mode == 'write' && inputs.commit == 'true' && steps.mode.outputs.branch != ''
@@ -84,7 +84,7 @@ runs:
         { read -r OUTPUT_ROOT; read -r OUTPUT_SUFFIX; } < <(python -c '
         import os
         from pathlib import Path
-        from uri_obfuscate.config import load_config
+        from iri_obfuscate.config import load_config
         cfg, _ = load_config(Path(os.environ["CONFIG"]))
         print(cfg.output_root)
         print(cfg.output_suffix)

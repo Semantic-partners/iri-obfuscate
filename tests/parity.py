@@ -30,7 +30,7 @@ from typing import Iterable, Mapping, Sequence
 from rdflib import Graph, URIRef
 from rdflib.compare import isomorphic
 
-from uri_obfuscate.hashing import obfuscate, split_suffix
+from iri_obfuscate.hashing import obfuscate, split_suffix
 
 OLD_HASH_RE = re.compile(r"[#/][0-9a-f]{64}$")
 
