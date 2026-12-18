@@ -3,7 +3,7 @@
 Obfuscate the IRIs in your Turtle files, such as ontologies, vocabularies, SHACL shapes or data: every term in your namespaces gets a short, meaningless hash instead of a readable name.
 
 ```text
-https://example.org/ontology/shop#Order   →   https://example.org/ontology/shop#ia4f6ahsawitscvc
+https://example.org/ontology/shop#Order   →   https://example.org/ontology/shop#npqjbas4tfyqgwxo
 ```
 
 Why you would want that:
@@ -118,6 +118,7 @@ A complete example is in [`examples/`](examples/).
 
 - **Exact namespaces, no auto-detection.** You can always see exactly what gets hashed.
 - **One hashing rule for everyone, not configurable.** Teams refer to each other's terms, so a term must get the same hash in every repository.
+- **Only the part after the namespace is hashed.** If a namespace moves, for example to another domain, the hashes stay the same. The other side: the same name gets the same 16 characters in every namespace, so `shop#Order` and `shop-extra#Order` both end in `npqjbas4tfyqgwxo`.
 - **Ontology, version and import IRIs stay readable**, so you can still see which ontology and version a file is, and what it imports.
 - **Only Turtle**, in and out. Comments and layout of the source are not kept in the output, which is a generated file and should not be edited by hand.
 
@@ -125,9 +126,21 @@ A complete example is in [`examples/`](examples/).
 
 ### Why 16 characters of base32
 
-- **Only safe characters.** A hash only uses lowercase `a–z` and the digits `2–7`: no capitals, no `-`, `_`, `+`, `/` or `=`. It never needs escaping in an IRI, a file name or a Turtle name like `shop:ia4f6ahsawitscvc`, and there are no `0`/`O` or `1`/`l` mix-ups. Base64 would be two characters shorter, but needs capitals and `-` and `_`.
+- **Only safe characters.** A hash only uses lowercase `a–z` and the digits `2–7`: no capitals, no `-`, `_`, `+`, `/` or `=`. It never needs escaping in an IRI, a file name or a Turtle name like `shop:npqjbas4tfyqgwxo`, and there are no `0`/`O` or `1`/`l` mix-ups. Base64 would be two characters shorter, but needs capitals and `-` and `_`.
 - **Short, and still no collisions in practice.** Even with 100 million terms in a single namespace, the chance of two of them getting the same hash is about 1 in 240 million. The tool stops if a collision ever happens.
 - **Namespaces never collide with each other.** The namespace stays part of the IRI, so only terms in the same namespace could ever get the same hash.
+
+The chance that any two terms in one namespace get the same hash, for different encodings and lengths:
+
+| Encoding | Characters | Bits | 10,000 terms | 1 million terms | 10 million terms | 100 million terms |
+|---|---|---|---|---|---|---|
+| hex | 12 | 48 | 1 in 5.6 million | 1 in 560 | 16% | certain |
+| hex | 16 | 64 | 1 in 370 billion | 1 in 37 million | 1 in 370,000 | 1 in 3,700 |
+| base32 | 12 | 60 | 1 in 23 billion | 1 in 2.3 million | 1 in 23,000 | 1 in 230 |
+| **base32** | **16** | **80** | **negligible** | **negligible** | **1 in 24 billion** | **1 in 240 million** |
+| base64 | 14 | 84 | negligible | negligible | 1 in 390 billion | 1 in 3.9 billion |
+
+Negligible means less than 1 in a trillion. Base64 is shorter, but uses capitals and `+` and `/`, which aren't safe in IRIs and URLs (its URL-safe variant uses `-` and `_` instead).
 
 ### How the hashes are made
 
@@ -135,32 +148,25 @@ This is the full rule. Any other implementation, such as an ETL that hashes inst
 
 1. Find the **longest** namespace in the list that the IRI starts with. If there is none, the IRI stays as it is.
 2. Take the rest of the IRI after the namespace. If it is empty, or already exactly 16 characters from `a–z` and `2–7`, the IRI stays as it is.
-3. Split the rest at its **first** `/` or `#`. The part before is the *class*, the part after is the *id*. Without a `/` or `#`, the class is empty and the whole rest is the id.
-4. Join them as `class` + one zero byte + `id`, and take the SHA-256 of the UTF-8 bytes.
-5. Keep the first 10 bytes (80 bits) of the hash and write them in base32 (RFC 4648), in lowercase: exactly 16 characters, no padding.
-6. The new IRI is the namespace followed by those 16 characters.
+3. Take the SHA-256 of the UTF-8 bytes of that rest, exactly as it is.
+4. Keep the first 10 bytes (80 bits) of the hash and write them in base32 (RFC 4648), in lowercase: exactly 16 characters, no padding. The new IRI is the namespace followed by those 16 characters.
 
 For example, with the namespace `https://example.org/data/shop/`:
 
 ```text
 https://example.org/data/shop/order/A-1001
-└──────── namespace ─────────┘└─┬─┘ └─┬──┘
-                              class   id
+└──────── namespace ─────────┘└─ hashed ─┘
 ```
 
-- class: `order`
-- id: `A-1001`
-- hashed: the bytes of `order`, a zero byte, then the bytes of `A-1001`
-- result: `https://example.org/data/shop/nl7qgutk6pqls7o6`
+More examples, using the namespaces `https://example.org/ontology/shop#` and `https://example.org/data/shop/`:
 
-More examples, using the namespaces `https://example.org/ontology/shop#` and `https://example.org/data/shop/`. The hashed part is the IRI without its namespace. Its first `/` or `#` becomes the zero byte between class and id.
-
-| IRI | Hashed part | Class | Id | Result |
-|---|---|---|---|---|
-| `https://example.org/ontology/shop#Order` | `Order` | (empty) | `Order` | `https://example.org/ontology/shop#ia4f6ahsawitscvc` |
-| `https://example.org/data/shop/order/A-1001` | `order/A-1001` | `order` | `A-1001` | `https://example.org/data/shop/nl7qgutk6pqls7o6` |
-| `https://example.org/data/shop/order/A-1001/v2` | `order/A-1001/v2` | `order` | `A-1001/v2` | `https://example.org/data/shop/m4iv3fcxx3wzhdsi` |
-| `https://example.org/data/shop/A-1001` | `A-1001` | (empty) | `A-1001` | `https://example.org/data/shop/tedofi6yjuspnpb2` |
+| IRI | Hashed part | Result |
+|---|---|---|
+| `https://example.org/ontology/shop#Order` | `Order` | `https://example.org/ontology/shop#npqjbas4tfyqgwxo` |
+| `https://example.org/data/shop/order/A-1001` | `order/A-1001` | `https://example.org/data/shop/iaan5usvp7daismv` |
+| `https://example.org/data/shop/order#A-1001` | `order#A-1001` | `https://example.org/data/shop/pfgdkmxtot76mav7` |
+| `https://example.org/data/shop/order/A-1001/v2` | `order/A-1001/v2` | `https://example.org/data/shop/vn7zppz6kajbqbmq` |
+| `https://example.org/data/shop/A-1001` | `A-1001` | `https://example.org/data/shop/bmjtnwpsvuu27tii` |
 
 In Python:
 
@@ -169,20 +175,17 @@ import base64
 import hashlib
 
 namespace = "https://example.org/data/shop/"
-class_part = "order"
-id_part = "A-1001"
+iri = "https://example.org/data/shop/order/A-1001"
 
-data = class_part.encode("utf-8") + b"\0" + id_part.encode("utf-8")
-digest = hashlib.sha256(data).digest()
+hashed_part = iri[len(namespace):]  # "order/A-1001"
+digest = hashlib.sha256(hashed_part.encode("utf-8")).digest()
 first_10_bytes = digest[:10]
 local = base64.b32encode(first_10_bytes).decode("ascii").lower()
 
-assert namespace + local == "https://example.org/data/shop/nl7qgutk6pqls7o6"
+assert namespace + local == "https://example.org/data/shop/iaan5usvp7daismv"
 ```
 
-The same rule in [Java](examples/hashing/java/IriObfuscate.java) and [C#](examples/hashing/dotnet/IriObfuscate.cs). Both are tested against the examples below.
-
-All examples, including the cases that stay unchanged, are in [`test-vectors.yml`](test-vectors.yml). Use them to test your own implementation.
+The same rule in [Java](examples/hashing/java/IriObfuscate.java) and [C#](examples/hashing/dotnet/IriObfuscate.cs). Both are tested against [`test-vectors.yml`](test-vectors.yml), which has all the examples, including the cases that stay unchanged. Use it to test your own implementation too.
 
 ## Development
 

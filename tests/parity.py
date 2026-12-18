@@ -30,14 +30,18 @@ from typing import Iterable, Mapping, Sequence
 from rdflib import Graph, URIRef
 from rdflib.compare import isomorphic
 
-from iri_obfuscate.hashing import obfuscate, split_suffix
+from iri_obfuscate.hashing import obfuscate
 
 OLD_HASH_RE = re.compile(r"[#/][0-9a-f]{64}$")
 
 
 def old_style(prefix: str, suffix: str) -> str:
-    """The IRI the previous script wrote for prefix + suffix."""
-    klass, ident = split_suffix(suffix)
+    """The IRI the previous script wrote for prefix + suffix.
+
+    It split the suffix at its first "/" or "#" and hashed class + zero byte + id.
+    """
+    cuts = [i for i in (suffix.find("/"), suffix.find("#")) if i >= 0]
+    klass, ident = (suffix[: min(cuts)], suffix[min(cuts) + 1 :]) if cuts else ("", suffix)
     return prefix + hashlib.sha256(f"{klass}\0{ident}".encode("utf-8")).hexdigest()
 
 

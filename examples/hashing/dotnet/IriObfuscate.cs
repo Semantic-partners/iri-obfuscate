@@ -31,16 +31,10 @@ public static class IriObfuscate
             return null;
         }
 
-        // 3. Split at the first "/" or "#".
-        int cut = rest.IndexOfAny(['/', '#']);
-        string classPart = cut < 0 ? "" : rest[..cut];
-        string idPart = cut < 0 ? rest : rest[(cut + 1)..];
+        // 3. SHA-256 of the rest, exactly as it is, as UTF-8.
+        byte[] digest = SHA256.HashData(Encoding.UTF8.GetBytes(rest));
 
-        // 4. SHA-256 of class + zero byte + id, as UTF-8.
-        byte[] data = Encoding.UTF8.GetBytes(classPart + "\0" + idPart);
-        byte[] digest = SHA256.HashData(data);
-
-        // 5. and 6. The first 10 bytes as 16 lowercase base32 characters, after the namespace.
+        // 4. The first 10 bytes as 16 lowercase base32 characters, after the namespace.
         return ns + ToBase32(digest[..10]);
     }
 

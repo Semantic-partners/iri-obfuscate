@@ -1,43 +1,55 @@
 # Worked examples of the hash scheme. Every implementation must produce
 # exactly these outputs. `output: null` means the IRI is left unchanged.
-# `hash_input` shows the string that is hashed (\0 is a single zero byte).
+# `hash_input` is the string whose UTF-8 bytes are hashed: the IRI without its namespace.
 - name: A term in a hash namespace
   prefixes:
   - https://example.org/ontology/shop#
   input: https://example.org/ontology/shop#Order
-  output: https://example.org/ontology/shop#ia4f6ahsawitscvc
-  hash_input: hash of "\0Order"
+  output: https://example.org/ontology/shop#npqjbas4tfyqgwxo
+  hash_input: "Order"
 - name: A data IRI with a class segment
   prefixes:
   - https://example.org/data/shop/
   input: https://example.org/data/shop/order/A-1001
-  output: https://example.org/data/shop/nl7qgutk6pqls7o6
-  hash_input: hash of "order\0A-1001"
-- name: A nested id keeps everything after the first separator
+  output: https://example.org/data/shop/iaan5usvp7daismv
+  hash_input: "order/A-1001"
+- name: A nested id is hashed with all its slashes
   prefixes:
   - https://example.org/data/shop/
   input: https://example.org/data/shop/order/A-1001/v2
-  output: https://example.org/data/shop/m4iv3fcxx3wzhdsi
-  hash_input: hash of "order\0A-1001/v2"
+  output: https://example.org/data/shop/vn7zppz6kajbqbmq
+  hash_input: "order/A-1001/v2"
 - name: A data IRI without a class segment
   prefixes:
   - https://example.org/data/shop/
   input: https://example.org/data/shop/A-1001
-  output: https://example.org/data/shop/tedofi6yjuspnpb2
-  hash_input: hash of "\0A-1001"
+  output: https://example.org/data/shop/bmjtnwpsvuu27tii
+  hash_input: "A-1001"
+- name: A # instead of a / gives a different hash
+  prefixes:
+  - https://example.org/data/shop/
+  input: https://example.org/data/shop/order#A-1001
+  output: https://example.org/data/shop/pfgdkmxtot76mav7
+  hash_input: "order#A-1001"
+- name: A double slash gives a different hash
+  prefixes:
+  - https://example.org/data/shop/
+  input: https://example.org/data/shop//A-1001
+  output: https://example.org/data/shop/y7obl7k3mtsxuqbf
+  hash_input: "/A-1001"
 - name: Non-ASCII ids are hashed as UTF-8
   prefixes:
   - https://example.org/data/shop/
   input: https://example.org/data/shop/item/Grün-7
-  output: https://example.org/data/shop/6exytqvsa5p6a63e
-  hash_input: hash of UTF-8 "item\0Grün-7"
+  output: https://example.org/data/shop/w2liuzgbqxcpsus5
+  hash_input: "item/Grün-7"
 - name: The longest matching prefix wins
   prefixes:
   - https://example.org/data/
   - https://example.org/data/shop/
   input: https://example.org/data/shop/order/1
-  output: https://example.org/data/shop/ltatdtlwqurgfdgv
-  hash_input: prefix https://example.org/data/shop/, hash of "order\01"
+  output: https://example.org/data/shop/6lkzge4224ffmxog
+  hash_input: "order/1"
 - name: A bare namespace is never rewritten
   prefixes:
   - https://example.org/ontology/shop#
@@ -51,5 +63,5 @@
 - name: An already obfuscated IRI is unchanged
   prefixes:
   - https://example.org/ontology/shop#
-  input: https://example.org/ontology/shop#ia4f6ahsawitscvc
+  input: https://example.org/ontology/shop#npqjbas4tfyqgwxo
   output: null
