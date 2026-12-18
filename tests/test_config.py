@@ -37,6 +37,11 @@ def test_load_minimal(tmp_path):
     assert cfg.output_suffix == "_obfuscated"
 
 
+def test_include_defaults_to_all_turtle_files(tmp_path):
+    cfg, _ = load_config(write_config(tmp_path, include=...))
+    assert cfg.include == ("**/*.ttl",)
+
+
 def test_optional_keys(tmp_path):
     keep = NS + "LegacyThing"
     cfg, _ = load_config(write_config(tmp_path, keep=[keep], **{"output-suffix": "_pub"}))

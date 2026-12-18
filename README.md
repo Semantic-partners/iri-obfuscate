@@ -84,11 +84,11 @@ Inputs, all optional:
 # .iri-obfuscate.yml
 source-root: ontologies/approved       # where your ontologies are
 output-root: ontologies/published      # where the obfuscated copies go
-include:                               # which files, relative to source-root
-  - "**/*.ttl"
 namespaces:                            # the namespaces whose terms get hashed
   - https://example.org/ontology/shop#
   - https://example.org/ontology/shop-extra#
+include:                               # optional: which files, relative to source-root
+  - "**/*.ttl"                         #   this is the default: every .ttl file
 keep:                                  # optional: IRIs that must stay readable
   - https://example.org/ontology/shop#LegacyThing
 output-suffix: _obfuscated             # optional, this is the default
@@ -185,7 +185,7 @@ local = base64.b32encode(first_10_bytes).decode("ascii").lower()
 assert namespace + local == "https://example.org/data/shop/iaan5usvp7daismv"
 ```
 
-The same rule in [Java](examples/hashing/java/IriObfuscate.java) and [C#](examples/hashing/dotnet/IriObfuscate.cs). Both are tested against [`test-vectors.yml`](test-vectors.yml), which has all the examples, including the cases that stay unchanged. Use it to test your own implementation too.
+See [`examples/hashing/`](examples/hashing/) for the same rule implemented in [Java](examples/hashing/java/IriObfuscate.java) and [C#](examples/hashing/dotnet/IriObfuscate.cs). Both are tested against [`test-vectors.yml`](test-vectors.yml), which has all the examples, including the cases that stay unchanged. Use it to test your own implementation too.
 
 ## Development
 
