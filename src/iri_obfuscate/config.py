@@ -9,9 +9,10 @@ import yaml
 
 DEFAULT_CONFIG = ".iri-obfuscate.yml"
 DEFAULT_SUFFIX = "_obfuscated"
+DEFAULT_INCLUDE = ("**/*.ttl",)
 
-REQUIRED_KEYS = ("source-root", "output-root", "include", "namespaces")
-OPTIONAL_KEYS = ("keep", "output-suffix")
+REQUIRED_KEYS = ("source-root", "output-root", "namespaces")
+OPTIONAL_KEYS = ("include", "keep", "output-suffix")
 
 
 class ConfigError(Exception):
@@ -83,7 +84,7 @@ def load_config(path: Path) -> tuple[Config, list[str]]:
     source_root = (base_dir / _string(data, "source-root", path)).resolve()
     output_root = (base_dir / _string(data, "output-root", path)).resolve()
 
-    include = _string_list(data, "include", path)
+    include = _string_list(data, "include", path) if "include" in data else DEFAULT_INCLUDE
     if not include:
         raise ConfigError(f"{path}: 'include' must list at least one glob")
     for pattern in include:
