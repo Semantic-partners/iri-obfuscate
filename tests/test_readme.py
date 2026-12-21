@@ -18,11 +18,11 @@ NAMESPACES = ["https://example.org/ontology/shop#", "https://example.org/data/sh
 
 
 def test_hash_table_rows():
-    rows = re.findall(r"^\| `(https://[^`]+)` \| `([^`]+)` \| `(https://[^`]+)` \|$", README, flags=re.M)
+    rows = re.findall(r"^\| `(https://[^`]+)` \| `([^`]+)` \| `([a-z2-7]{16})` \|$", README, flags=re.M)
     assert len(rows) == 5
-    for iri, hashed_part, result in rows:
-        assert obfuscate(iri, NAMESPACES) == result
-        assert iri == result[:-16] + hashed_part
+    for iri, hashed_part, hash_ in rows:
+        assert iri.endswith(hashed_part)
+        assert obfuscate(iri, NAMESPACES) == iri[: -len(hashed_part)] + hash_
     for namespace in NAMESPACES:
         assert f"`{namespace}`" in README
 
