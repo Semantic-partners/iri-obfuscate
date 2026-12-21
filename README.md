@@ -199,11 +199,13 @@ See [`examples/hashing/`](examples/hashing/) for the same rule implemented in [J
 
 ## Development
 
+Development uses [Poetry](https://python-poetry.org/). It puts a virtual environment in `.venv`.
+
 ```bash
-python3.12 -m venv .venv && .venv/bin/pip install -e '.[test]'
-.venv/bin/python -m pytest -q          # fast tests
-.venv/bin/python -m pytest -m act      # runs the action end to end with act and Docker (slow)
-IRI_OBFUSCATE_LOCAL_REPOS=path/to/clones .venv/bin/python -m pytest -m local
+poetry install                         # the tool and its test dependencies
+poetry run pytest -q                   # fast tests
+poetry run pytest -m act               # runs the action end to end with act and Docker (slow)
+IRI_OBFUSCATE_LOCAL_REPOS=path/to/clones poetry run pytest -m local
                                        # compares with older obfuscation scripts on local clones;
                                        # needs a local-validation/cases.yml (not in git)
 ```
