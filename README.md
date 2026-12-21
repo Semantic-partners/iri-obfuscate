@@ -1,6 +1,6 @@
 # iri-obfuscate
 
-Obfuscate the IRIs in your Turtle files, such as ontologies, vocabularies, SHACL shapes or data: every term in your namespaces gets a short, meaningless hash instead of a readable name.
+Obfuscate the IRIs in your Turtle files, such as ontologies, vocabularies, SHACL shapes or data: every term in your namespaces gets a short, meaningless hash instead of a readable name. The hash is deterministic, so the same IRI always gets the same hash, and one-way: you can't calculate the name back from it.
 
 ```text
 https://example.org/ontology/shop#Order   →   https://example.org/ontology/shop#npqjbas4tfyqgwxo
@@ -10,14 +10,24 @@ Why you would want that:
 
 - **Labels and descriptions do the explaining.** The IRI no longer says what a term means, so its label and description have to. Nobody can rely on a well-chosen IRI instead.
 - **The IRI is separate from the name.** Data and code refer to an opaque IRI, not to how a term happens to be named. This is the first step towards renaming a term without breaking anything that uses it.
-- **The IRI gives nothing away on its own.** IRIs end up in URLs, logs, error messages and data shared with others. A hashed IRI doesn't reveal what a term or record is, such as an unreleased product or a customer name. Only someone with access to the triples about that IRI can tell.
+- **The IRI gives nothing away on its own.** IRIs end up in URLs, logs, error messages and data shared with others. A hashed IRI doesn't reveal what a term or record is, such as an unreleased product or a customer name. Only someone with the triples about that IRI can find out.
 - **Language free.** No English name is baked into the IRI; labels in every language are equal.
 
 The tool writes obfuscated copies of your files. Labels, comments and everything else stay as they are. The same term always gets the same hash, in every file and in every repository that uses this tool.
 
 ## Install
 
+Add it to your project with Poetry:
+
 ```bash
+poetry add git+https://github.com/Semantic-partners/iri-obfuscate.git#v1
+```
+
+Or install it as a standalone tool:
+
+```bash
+uv tool install git+https://github.com/Semantic-partners/iri-obfuscate@v1
+# or
 pipx install git+https://github.com/Semantic-partners/iri-obfuscate@v1
 ```
 
@@ -107,12 +117,12 @@ A complete example is in [`examples/`](examples/).
 | | |
 |---|---|
 | Hashed | Every IRI that starts with one of your `namespaces`, wherever it appears: classes, properties, shapes, individuals, concepts |
-| Left readable | The ontology IRI, version IRIs and imported IRIs (`owl:versionIRI`, `owl:imports`, `owl:priorVersion`, `owl:backwardCompatibleWith`, `owl:incompatibleWith`) |
-| Left readable | An IRI that is exactly one of your namespaces, such as `https://example.org/ontology/shop#` |
-| Left readable | IRIs in your `keep` list |
-| Left readable | Every IRI outside your `namespaces`, such as `owl:`, `rdfs:` or `sh:` terms |
-| Left as is | Labels, comments and all other text values. If a text value contains one of your term IRIs, you get a warning: that IRI won't match the hashed one. |
-| Left as is | IRIs that already look like a hash (exactly 16 characters from `a–z` and `2–7`), so running the tool on its own output changes nothing. A readable name of exactly that shape, such as `deliveryschedule`, would also stay readable. Names with capitals, other digits or another length are never affected. |
+| Left&nbsp;readable | The ontology IRI, version IRIs and imported IRIs (`owl:versionIRI`, `owl:imports`, `owl:priorVersion`, `owl:backwardCompatibleWith`, `owl:incompatibleWith`) |
+| Left&nbsp;readable | An IRI that is exactly one of your namespaces, such as `https://example.org/ontology/shop#` |
+| Left&nbsp;readable | IRIs in your `keep` list |
+| Left&nbsp;readable | Every IRI outside your `namespaces`, such as `owl:`, `rdfs:` or `sh:` terms |
+| Left&nbsp;as&nbsp;is | Labels, comments and all other text values. If a text value contains one of your term IRIs, you get a warning: that IRI won't match the hashed one. |
+| Left&nbsp;as&nbsp;is | IRIs that already look like a hash (exactly 16 characters from `a–z` and `2–7`), so running the tool on its own output changes nothing. A readable name of exactly that shape, such as `deliveryschedule`, would also stay readable. Names with capitals, other digits or another length are never affected. |
 
 ## Design choices
 
@@ -158,15 +168,15 @@ https://example.org/data/shop/order/A-1001
 └──────── namespace ─────────┘└─ hashed ─┘
 ```
 
-More examples, using the namespaces `https://example.org/ontology/shop#` and `https://example.org/data/shop/`:
+More examples, using the namespaces `https://example.org/ontology/shop#` and `https://example.org/data/shop/`. The new IRI is the namespace followed by the hash.
 
-| IRI | Hashed part | Result |
+| IRI | Hashed&nbsp;part | Hash |
 |---|---|---|
-| `https://example.org/ontology/shop#Order` | `Order` | `https://example.org/ontology/shop#npqjbas4tfyqgwxo` |
-| `https://example.org/data/shop/order/A-1001` | `order/A-1001` | `https://example.org/data/shop/iaan5usvp7daismv` |
-| `https://example.org/data/shop/order#A-1001` | `order#A-1001` | `https://example.org/data/shop/pfgdkmxtot76mav7` |
-| `https://example.org/data/shop/order/A-1001/v2` | `order/A-1001/v2` | `https://example.org/data/shop/vn7zppz6kajbqbmq` |
-| `https://example.org/data/shop/A-1001` | `A-1001` | `https://example.org/data/shop/bmjtnwpsvuu27tii` |
+| `https://example.org/ontology/shop#Order` | `Order` | `npqjbas4tfyqgwxo` |
+| `https://example.org/data/shop/order/A-1001` | `order/A-1001` | `iaan5usvp7daismv` |
+| `https://example.org/data/shop/order#A-1001` | `order#A-1001` | `pfgdkmxtot76mav7` |
+| `https://example.org/data/shop/order/A-1001/v2` | `order/A-1001/v2` | `vn7zppz6kajbqbmq` |
+| `https://example.org/data/shop/A-1001` | `A-1001` | `bmjtnwpsvuu27tii` |
 
 In Python:
 
@@ -189,11 +199,13 @@ See [`examples/hashing/`](examples/hashing/) for the same rule implemented in [J
 
 ## Development
 
+Development uses [Poetry](https://python-poetry.org/). It puts a virtual environment in `.venv`.
+
 ```bash
-python3.12 -m venv .venv && .venv/bin/pip install -e '.[test]'
-.venv/bin/python -m pytest -q          # fast tests
-.venv/bin/python -m pytest -m act      # runs the action end to end with act and Docker (slow)
-IRI_OBFUSCATE_LOCAL_REPOS=path/to/clones .venv/bin/python -m pytest -m local
+poetry install                         # the tool and its test dependencies
+poetry run pytest -q                   # fast tests
+poetry run pytest -m act               # runs the action end to end with act and Docker (slow)
+IRI_OBFUSCATE_LOCAL_REPOS=path/to/clones poetry run pytest -m local
                                        # compares with older obfuscation scripts on local clones;
                                        # needs a local-validation/cases.yml (not in git)
 ```

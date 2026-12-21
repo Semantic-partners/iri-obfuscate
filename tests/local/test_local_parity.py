@@ -3,7 +3,7 @@
 The cases live outside version control, in local-validation/cases.yml, because they
 describe private repositories. Run with:
 
-    IRI_OBFUSCATE_LOCAL_REPOS=<folder with the clones> python -m pytest -m local -s
+    IRI_OBFUSCATE_LOCAL_REPOS=<folder with the clones> poetry run pytest -m local -s
 
 Each clone is only read: tests work on a copy whose only remote is a local bare repo.
 """
